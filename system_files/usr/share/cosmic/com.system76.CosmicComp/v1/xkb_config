@@ -1,0 +1,1 @@
+XkbConfig(rules: "evdev", model: "pc105", layout: "de", variant: "nodeadkeys", options: None)

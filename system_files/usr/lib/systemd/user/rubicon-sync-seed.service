@@ -1,0 +1,11 @@
+[Unit]
+Description=Seed the sync profile for this account
+Before=rubicon-sync.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/rubicon/sync-seed
+
+[Install]
+WantedBy=default.target

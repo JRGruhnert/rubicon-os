@@ -1,0 +1,21 @@
+[package]
+name = "rubicon-applet"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Rubicon panel applet"
+repository = "https://github.com/jrgruhnert/rubicon-os"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic.git"
+features = [
+    "applet",
+    "applet-token",
+    "multi-window",
+    "tokio",
+    "wayland",
+    "winit",
+]

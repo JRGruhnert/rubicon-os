@@ -1,0 +1,7 @@
+#!/bin/sh
+# Only start the installer from live media.
+[ -e /run/initramfs/live ] || exit 0
+# Inside the Flatpak the host /etc is at /run/host/etc; the recipe carries our branding.
+exec flatpak run \
+    --env=BOOTC_CUSTOM_RECIPE=/run/host/etc/bootc-installer/recipe.json \
+    org.tunaos.InstallerCosmic

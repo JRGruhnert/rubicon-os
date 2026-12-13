@@ -1,0 +1,24 @@
+{
+  "log_file": "/var/log/bootc-installer.log",
+  "distro_name": "Rubicon",
+  "distro_logo": "/usr/share/icons/hicolor/scalable/apps/rubicon-logo.svg",
+  "imgref": "ghcr.io/jrgruhnert/rubicon-os:latest",
+  "welcome_title": "Welcome to Rubicon",
+  "welcome_subtitle": "COSMIC on Fedora Atomic, built from containers.",
+  "steps": {
+    "welcome": { "template": "welcome", "protected": true },
+    "disk": { "template": "disk" },
+    "encryption": { "template": "encryption" },
+    "user": { "template": "user" }
+  },
+  "images": [
+    {
+      "name": "Rubicon",
+      "imgref": "ghcr.io/jrgruhnert/rubicon-os:latest",
+      "bootloader": "grub2",
+      "filesystem": "btrfs",
+      "composefs": false,
+      "needs_user_creation": true
+    }
+  ]
+}

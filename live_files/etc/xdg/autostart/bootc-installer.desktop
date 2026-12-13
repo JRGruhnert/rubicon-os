@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Rubicon
+Comment=Install this system to disk
+Exec=/usr/libexec/rubicon/live-installer
+Terminal=false
+NoDisplay=true
+OnlyShowIn=COSMIC;

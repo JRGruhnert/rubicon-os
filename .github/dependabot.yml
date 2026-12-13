@@ -1,11 +1,27 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
+# Bumps everything that is versioned outside this repo: the action SHAs in the
+# workflows, the Fedora base images in the Containerfile, and the Rust crates.
+# ("docker" is GitHub's parser name for Dockerfile/Containerfile syntax - it reads
+# Containerfile, and nothing docker-related runs.)
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # FROM quay.io/fedora-ostree-desktops/cosmic-atomic:45 -> :46 is what turns
+  # `Rubicon 45` into `Rubicon 46`; no other file has to change.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "cargo"
+    directory: "/rubicon-cli"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "cargo"
+    directory: "/rubicon-applet"
     schedule:
       interval: "weekly"

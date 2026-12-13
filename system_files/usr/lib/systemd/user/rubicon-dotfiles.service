@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply Rubicon default dotfiles for this account
+Documentation=https://www.chezmoi.io/
+ConditionPathExists=!%h/.local/share/chezmoi
+ConditionPathExists=!%h/.config/rubicon/dotfiles-auto-off
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/rubicon dotfiles --prompt-defaults

@@ -1,0 +1,12 @@
+[package]
+name = "rubicon"
+version = "0.1.0"
+edition = "2024"
+description = "Rubicon status and service helpers"
+license = "Apache-2.0"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+clap_mangen = "0.2"

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/syncthing"
+[ -e "$dir/config.xml" ] && exit 0
+
+install -d -m 0700 "$dir"
+install -m 0600 /usr/share/rubicon/syncthing/config.xml "$dir/config.xml"

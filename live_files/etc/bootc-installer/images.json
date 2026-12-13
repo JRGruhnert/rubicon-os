@@ -1,0 +1,16 @@
+{
+  "default_image": "ghcr.io/jrgruhnert/rubicon-os:latest",
+  "fallback_flatpaks": [],
+  "images": [
+    {
+      "name": "Rubicon",
+      "imgref": "ghcr.io/jrgruhnert/rubicon-os:latest",
+      "desc": "COSMIC on Fedora Atomic, built from containers.",
+      "icon": "/usr/share/icons/hicolor/scalable/apps/rubicon-logo.svg",
+      "bootloader": "grub2",
+      "filesystem": "btrfs",
+      "composefs": false,
+      "needs_user_creation": true
+    }
+  ]
+}

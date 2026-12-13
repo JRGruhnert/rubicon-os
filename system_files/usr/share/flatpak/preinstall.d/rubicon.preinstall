@@ -1,0 +1,47 @@
+[Flatpak Preinstall org.mozilla.firefox]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall com.discordapp.Discord]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall com.visualstudio.code]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall dev.zed.Zed]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall com.valvesoftware.Steam]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall com.bitwarden.desktop]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall com.orcaslicer.OrcaSlicer]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.onlyoffice.desktopeditors]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.signal.Signal]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall com.usebottles.bottles]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall io.podman_desktop.PodmanDesktop]
+Branch=stable
+IsRuntime=false
+
+[Flatpak Preinstall org.geogebra.GeoGebra]
+Branch=stable
+IsRuntime=false

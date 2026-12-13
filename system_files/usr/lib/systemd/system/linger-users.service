@@ -1,0 +1,11 @@
+[Unit]
+Description=Enable linger so user services start without a login
+After=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/rubicon/linger-users
+
+[Install]
+WantedBy=multi-user.target

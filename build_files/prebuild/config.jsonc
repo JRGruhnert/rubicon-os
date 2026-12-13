@@ -1,0 +1,24 @@
+{
+  "logo": {
+    "type": "file-raw",
+    "source": "/usr/share/rubicon/branding/ascii.txt",
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": { "separator": "  " },
+  "modules": [
+    "title",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "de",
+    "wm",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory",
+    "disk"
+  ]
+}
