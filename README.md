@@ -44,9 +44,7 @@ sudo bootc upgrade                # everything after that
 
 ```bash
 sudo dnf install -y image-builder    # once, for the ISO step
-just build          # payload → localhost/rubicon-os:latest   (the OS that gets installed)
-just build-live     # live image → rubicon-os-live:latest     (payload + installer, not published)
-sudo just build-iso # → output/…generic-iso-x86_64.iso
+just build-iso      # pull the rubicon-os payload, build live media, write the ISO
 just run-vm-iso     # boot the newest ISO: http://localhost:8006
 ```
 

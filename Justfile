@@ -3,6 +3,7 @@ set dotenv-load
 
 export image_name := env_var("IMAGE_NAME")
 export live_image_name := env_var("IMAGE_NAME") + "-live"
+export payload_image := env_var("PAYLOAD_IMAGE")
 export repo_organization := env_var("REPO_ORGANIZATION")
 export image_desc := env_var("IMAGE_DESC")
 export default_tag := env_var("DEFAULT_TAG")
@@ -61,22 +62,6 @@ build $target_image=image_name $tag=default_tag:
     PODMAN_BUILD_ARGS=("${BUILD_ARGS[@]}" "${LABELS[@]}" --pull="${PODMAN_PULL:-missing}" --target os --tag "${target_image}:${tag}" --file Containerfile)
 
     sudo podman build "${CACHE[@]}" "${PODMAN_BUILD_ARGS[@]}" .
-
-# Build the live/installer image (payload + live boot + installer Flatpak)
-[group('Build container image')]
-build-live $target_image=("localhost/" + live_image_name) $tag=default_tag:
-    #!/usr/bin/env bash
-    set -euox pipefail
-
-    RUBICON_BUILD=$(./build_files/rubicon-version.sh --build)
-
-    # read the payload's layers back, never write them: one cache owner
-    CACHE=()
-    [[ -n "${PODMAN_CACHE_REF:-}" ]] && CACHE=(--layers --cache-from "${PODMAN_CACHE_REF}")
-
-    sudo podman build "${CACHE[@]}" --pull="${PODMAN_PULL:-missing}" --target live \
-        --build-arg "RUBICON_BUILD=${RUBICON_BUILD}" \
-        --tag "${target_image}:${tag}" --file Containerfile .
 
 # Split the image for smaller updates (rpm-ostree chunking)
 ostree-rechunk $target_image=image_name $tag=default_tag:
@@ -173,53 +158,36 @@ cli:
 
     cargo build --release --manifest-path rubicon-cli/Cargo.toml
 
-# Build the generic-iso with osbuild image-builder
-_build-iso $target_image $live_image $tag:
+# Build the live image from the published payload and create the ISO
+[group('Build live ISO')]
+build-iso $payload=payload_image $tag=default_tag:
     #!/usr/bin/env bash
     set -eoux pipefail
 
-    # both images live in rootful storage already; image-builder reads it directly
-    for image in "${live_image}:${tag}" "${target_image}:${tag}"; do
-        if ! sudo podman image exists "${image}"; then
-            echo "missing ${image} - build it first: just build && just build-live" >&2
-            exit 1
-        fi
-    done
+    live_ref="localhost/{{ live_image_name }}:${tag}"
+
+    if [[ "${payload}" == "{{ payload_image }}" ]]; then
+        sudo podman pull "{{ payload_image }}"
+    else
+        sudo podman tag "${payload}" "{{ payload_image }}"
+    fi
+
+    sudo podman build --pull=missing \
+        --build-arg "PAYLOAD_IMAGE={{ payload_image }}" \
+        --tag "${live_ref}" --file Containerfile.live .
 
     sudo image-builder build \
-        --bootc-ref "${live_image}:${tag}" \
-        --bootc-installer-payload-ref "${target_image}:${tag}" \
+        --bootc-ref "${live_ref}" \
+        --bootc-installer-payload-ref "{{ payload_image }}" \
         --output-dir output \
         generic-iso
 
     # image-builder writes as root; qemus/qemu opens hybrid ISOs read-write, so hand output back
     sudo chown -R "${SUDO_UID:-$(id -u)}:${SUDO_GID:-$(id -g)}" output
 
-# Build the live installer ISO
-[group('Build live ISO')]
-build-iso $target_image=("localhost/" + image_name) $live_image=("localhost/" + live_image_name) $tag=default_tag: && (_build-iso target_image live_image tag)
-
-# Rebuild both images, then the ISO (one sudo prompt)
-[group('Build live ISO')]
-rebuild-iso $target_image=("localhost/" + image_name) $live_image=("localhost/" + live_image_name) $tag=default_tag:
-    #!/usr/bin/env bash
-    set -eoux pipefail
-
-    # A build outlives sudo's default five-minute timestamp, which is why a chain of
-    # recipes used to ask again for every step. Ask once, then keep it warm.
-    sudo -v
-    # set +x keeps the keepalive out of the build log
-    ( set +x; while sudo -n true 2>/dev/null; do sleep 60; done ) &
-    keepalive=$!
-    trap 'kill "${keepalive}" 2>/dev/null || true' EXIT
-
-    just build "${target_image}" "${tag}"
-    just build-live "${live_image}" "${tag}"
-    just _build-iso "${target_image}" "${live_image}" "${tag}"
-
 # Boot the newest ISO in a VM (qemux/qemu); console at http://localhost:8006
 [group('Run virtual machine')]
-run-vm-iso $target_image=("localhost/" + image_name) $live_image=("localhost/" + live_image_name) $tag=default_tag:
+run-vm-iso:
     #!/usr/bin/env bash
     set -eoux pipefail
 
@@ -227,7 +195,7 @@ run-vm-iso $target_image=("localhost/" + image_name) $live_image=("localhost/" +
     image_file=$(ls -t output/*.iso 2>/dev/null | head -1 || true)
 
     if [[ -z "${image_file}" ]]; then
-        just build-iso "${target_image}" "${live_image}" "${tag}"
+        just build-iso
         image_file=$(ls -t output/*.iso 2>/dev/null | head -1 || true)
     fi
 

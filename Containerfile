@@ -4,7 +4,6 @@ FROM scratch AS ctx
 COPY build_files /
 COPY rubicon.env /rubicon.env
 COPY system_files /system_files
-COPY live_files /live_files
 
 ### STAGE 2
 # Renders prebuild assets into /out; build tools stay in this stage
@@ -85,30 +84,4 @@ COPY --from=cli /out/rubicon.1 /usr/share/man/man1/rubicon.1
 COPY --chmod=0644 rubicon-applet/resources/io.github.jrgruhnert.RubiconApplet.desktop /usr/share/applications/
 
 # LINTING (Verification)
-RUN bootc container lint
-
-### STAGE 7
-FROM os AS live
-
-# TunaOS Installer
-ARG INSTALLER_REMOTE=https://tunaos.org/flatpak/tuna-os.flatpakrepo
-ARG INSTALLER_APP=org.tunaos.InstallerCosmic
-ARG INSTALLER_RUNTIME=org.freedesktop.Platform//25.08
-
-# live boot + installer toolchain
-RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    --mount=type=cache,dst=/var/cache \
-    --mount=type=cache,dst=/var/log \
-    --mount=type=tmpfs,dst=/tmp \
-    /ctx/build-live.sh
-
-# The COSMIC frontend
-RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    --mount=type=tmpfs,dst=/tmp \
-    /ctx/install-live-installer.sh
-
-# the live initramfs must carry dmsquash-live, which only this stage installs
-RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    /ctx/regenerate-initramfs.sh
-
 RUN bootc container lint

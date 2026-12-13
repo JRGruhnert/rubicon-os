@@ -6,7 +6,7 @@ set -ouex pipefail
 eval "$(grep -E '^VERSION_ID=' /usr/lib/os-release)"
 
 if [[ -z "${RUBICON_BUILD:-}" ]]; then
-    echo "error: RUBICON_BUILD missing - build via 'just build' / 'just build-live'" >&2
+    echo "error: RUBICON_BUILD missing - build via 'just build'" >&2
     exit 1
 fi
 VERSION="${VERSION_ID}.${RUBICON_BUILD}"

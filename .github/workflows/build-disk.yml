@@ -47,10 +47,10 @@ jobs:
       - name: Build live image
         run: |
           set -eux
-          RUBICON_BUILD=$(./build_files/rubicon-version.sh --build)
-          sudo podman build --target live \
-            --build-arg "RUBICON_BUILD=${RUBICON_BUILD}" \
-            --tag "${IMAGE_NAME}-live:${DEFAULT_TAG}" --file Containerfile .
+          IMAGE="${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}:${DEFAULT_TAG}"
+          sudo podman build --pull=missing \
+            --build-arg "PAYLOAD_IMAGE=${IMAGE}" \
+            --tag "${IMAGE_NAME}-live:${DEFAULT_TAG}" --file Containerfile.live .
 
       - name: Build generic-iso
         run: |

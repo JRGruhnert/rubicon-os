@@ -1,0 +1,30 @@
+ARG PAYLOAD_IMAGE=ghcr.io/jrgruhnert/rubicon-os:latest
+
+FROM scratch AS ctx
+COPY build_files /
+COPY live_files /live_files
+
+FROM ${PAYLOAD_IMAGE} AS live
+
+# TunaOS's .flatpakrepo descriptor; it points flatpak at oci+https://tunaos.org/flatpak.
+ARG INSTALLER_REMOTE=https://tunaos.org/flatpak/tuna-os.flatpakrepo
+ARG INSTALLER_APP=org.tunaos.InstallerCosmic
+ARG INSTALLER_RUNTIME=org.freedesktop.Platform//25.08
+
+# live boot + installer toolchain
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/build-live.sh
+
+# The COSMIC frontend
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/install-live-installer.sh
+
+# the live initramfs must carry dmsquash-live, which only this stage installs
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/regenerate-initramfs.sh
+
+RUN bootc container lint
