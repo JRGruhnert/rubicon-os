@@ -25,10 +25,6 @@ RUN --mount=type=cache,dst=/var/cache \
         libX11-devel libXcursor-devel libXrandr-devel libXi-devel libinput-devel \
         openssl-devel dbus-devel systemd-devel
 
-# Each binary stage builds its crate twice: once with only the manifests and a stub main,
-# which lands the dependency tree in its own layer, and once with the real source, so a
-# code change recompiles the crate alone.
-
 ### STAGE 4
 FROM rust-toolchain AS applet
 COPY rubicon-applet/Cargo.toml rubicon-applet/Cargo.lock /src/
@@ -94,7 +90,8 @@ RUN bootc container lint
 ### STAGE 7
 FROM os AS live
 
-ARG INSTALLER_REMOTE=oci+https://raw.githubusercontent.com/tuna-os/docs/main/static/flatpak
+# TunaOS Installer
+ARG INSTALLER_REMOTE=https://tunaos.org/flatpak/tuna-os.flatpakrepo
 ARG INSTALLER_APP=org.tunaos.InstallerCosmic
 ARG INSTALLER_RUNTIME=org.freedesktop.Platform//25.08
 
@@ -106,19 +103,12 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build-live.sh
 
 # The COSMIC frontend
-RUN flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo \
- && flatpak remote-add --system --if-not-exists tunaos "${INSTALLER_REMOTE}" \
- && flatpak install --system --noninteractive -y flathub "${INSTALLER_RUNTIME}" \
- && flatpak install --system --noninteractive -y tunaos "${INSTALLER_APP}" \
- && ln -sf "$(find /var/lib/flatpak/app/${INSTALLER_APP} -name fisherman -type f | head -1)" \
-      /usr/local/bin/fisherman \
- && install -d -m 0755 /var/fisherman-tmp \
- && flatpak uninstall --system --noninteractive -y --unused
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/install-live-installer.sh
 
 # the live initramfs must carry dmsquash-live, which only this stage installs
-RUN kver=$(rpm -q --queryformat='%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core) \
- && DRACUT_NO_XATTR=1 dracut -vf --reproducible \
-      -f "/usr/lib/modules/${kver}/initramfs.img" "${kver}" \
- && chmod 0600 "/usr/lib/modules/${kver}/initramfs.img"
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/regenerate-initramfs.sh
 
 RUN bootc container lint
