@@ -1,4 +1,4 @@
 output/
 .git/
-target/
-*/target/*
+**/target
+cosign.key

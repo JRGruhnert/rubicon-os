@@ -52,17 +52,19 @@ build $target_image=image_name $tag=default_tag:
     LABELS+=("--label" "org.opencontainers.image.title={{ image_name }}")
     LABELS+=("--label" "org.opencontainers.image.vendor={{ repo_organization }}")
 
+    CACHE=()
+    if [[ -n "${PODMAN_CACHE_REF:-}" ]]; then
+        CACHE=(
+            --layers
+            --cache-from "type=registry,ref=${PODMAN_CACHE_REF}"
+            --cache-to "type=registry,ref=${PODMAN_CACHE_REF},image-manifest=true,mode=max"
+        )
+    fi
+
     # This actually builds the payload image (the OS that gets installed)
     PODMAN_BUILD_ARGS=("${BUILD_ARGS[@]}" "${LABELS[@]}" --pull="${PODMAN_PULL:-missing}" --target os --tag "${target_image}:${tag}" --file Containerfile)
 
-    # Optional resource caps so a long build does not eat the whole machine:
-    #   PODMAN_CPUSET=0-3      pin the build to 4 threads, leaving 4 for the desktop
-    #   PODMAN_CPU_QUOTA=400000  cap at 4 CPUs worth of time (100000 us = 1 CPU)
-    LIMITS=()
-    [[ -n "${PODMAN_CPUSET:-}" ]] && LIMITS+=(--cpuset-cpus "${PODMAN_CPUSET}")
-    [[ -n "${PODMAN_CPU_QUOTA:-}" ]] && LIMITS+=(--cpu-quota "${PODMAN_CPU_QUOTA}")
-
-    sudo podman build "${LIMITS[@]}" "${PODMAN_BUILD_ARGS[@]}" .
+    sudo podman build "${CACHE[@]}" "${PODMAN_BUILD_ARGS[@]}" .
 
 # Build the live/installer image (payload + live boot + installer Flatpak)
 [group('Build container image')]
@@ -70,13 +72,13 @@ build-live $target_image=("localhost/" + live_image_name) $tag=default_tag:
     #!/usr/bin/env bash
     set -euox pipefail
 
-    LIMITS=()
-    [[ -n "${PODMAN_CPUSET:-}" ]] && LIMITS+=(--cpuset-cpus "${PODMAN_CPUSET}")
-    [[ -n "${PODMAN_CPU_QUOTA:-}" ]] && LIMITS+=(--cpu-quota "${PODMAN_CPU_QUOTA}")
-
     RUBICON_BUILD=$(./build_files/rubicon-version.sh --build)
 
-    sudo podman build "${LIMITS[@]}" --pull="${PODMAN_PULL:-missing}" --target live \
+    # read the payload's layers back, never write them: one cache owner
+    CACHE=()
+    [[ -n "${PODMAN_CACHE_REF:-}" ]] && CACHE=(--layers --cache-from "type=registry,ref=${PODMAN_CACHE_REF}")
+
+    sudo podman build "${CACHE[@]}" --pull="${PODMAN_PULL:-missing}" --target live \
         --build-arg "RUBICON_BUILD=${RUBICON_BUILD}" \
         --tag "${target_image}:${tag}" --file Containerfile .
 

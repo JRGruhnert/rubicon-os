@@ -16,29 +16,49 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     OUT=/out bash /ctx/prebuild/generate.sh
 
 ### STAGE 3
-# Builds the Rust binaries (panel applet + rubicon CLI)
-FROM quay.io/fedora/fedora:45 AS rust
+# Rust toolchain, shared by the two binary stages below
+FROM quay.io/fedora/fedora:45 AS rust-toolchain
 RUN --mount=type=cache,dst=/var/cache \
     dnf5 install -y cargo rust gcc gcc-c++ pkg-config cmake clang \
         wayland-devel libxkbcommon-devel mesa-libEGL-devel mesa-libGL-devel \
         vulkan-loader-devel fontconfig-devel freetype-devel expat-devel \
         libX11-devel libXcursor-devel libXrandr-devel libXi-devel libinput-devel \
         openssl-devel dbus-devel systemd-devel
-COPY rubicon-applet /applet
-COPY rubicon-cli /cli
+
+# Each binary stage builds its crate twice: once with only the manifests and a stub main,
+# which lands the dependency tree in its own layer, and once with the real source, so a
+# code change recompiles the crate alone.
+
+### STAGE 4
+FROM rust-toolchain AS applet
+COPY rubicon-applet/Cargo.toml rubicon-applet/Cargo.lock /src/
 RUN --mount=type=cache,dst=/cargo-home,id=rust-cargo \
-    --mount=type=cache,dst=/applet/target,id=applet-target \
-    CARGO_HOME=/cargo-home cargo build --release --manifest-path /applet/Cargo.toml \
- && install -Dm755 /applet/target/release/rubicon-applet /out/rubicon-applet
+    --mount=type=cache,dst=/src/target,id=applet-target \
+    mkdir -p /src/src && echo 'fn main() {}' > /src/src/main.rs \
+ && CARGO_HOME=/cargo-home cargo build --release --manifest-path /src/Cargo.toml
+COPY rubicon-applet /src
 RUN --mount=type=cache,dst=/cargo-home,id=rust-cargo \
-    --mount=type=cache,dst=/cli/target,id=cli-target \
-    CARGO_HOME=/cargo-home cargo build --release --manifest-path /cli/Cargo.toml \
- && install -Dm755 /cli/target/release/rubicon /out/rubicon \
+    --mount=type=cache,dst=/src/target,id=applet-target \
+    CARGO_HOME=/cargo-home cargo build --release --manifest-path /src/Cargo.toml \
+ && install -Dm755 /src/target/release/rubicon-applet /out/rubicon-applet
+
+### STAGE 5
+FROM rust-toolchain AS cli
+COPY rubicon-cli/Cargo.toml rubicon-cli/Cargo.lock /src/
+RUN --mount=type=cache,dst=/cargo-home,id=rust-cargo \
+    --mount=type=cache,dst=/src/target,id=cli-target \
+    mkdir -p /src/src && echo 'fn main() {}' > /src/src/main.rs \
+ && CARGO_HOME=/cargo-home cargo build --release --manifest-path /src/Cargo.toml
+COPY rubicon-cli /src
+RUN --mount=type=cache,dst=/cargo-home,id=rust-cargo \
+    --mount=type=cache,dst=/src/target,id=cli-target \
+    CARGO_HOME=/cargo-home cargo build --release --manifest-path /src/Cargo.toml \
+ && install -Dm755 /src/target/release/rubicon /out/rubicon \
  && /out/rubicon completions bash > /out/rubicon.bash \
  && /out/rubicon completions zsh > /out/_rubicon \
  && /out/rubicon man > /out/rubicon.1
 
-### STAGE 4
+### STAGE 6
 FROM quay.io/fedora-ostree-desktops/cosmic-atomic:45 AS os
 
 # IMMUTABLE /opt
@@ -61,17 +81,17 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     bash /ctx/branding.sh
 
 # APPLET + CLI
-COPY --from=rust /out/rubicon-applet /usr/bin/rubicon-applet
-COPY --from=rust /out/rubicon /usr/bin/rubicon
-COPY --from=rust /out/rubicon.bash /usr/share/bash-completion/completions/rubicon
-COPY --from=rust /out/_rubicon /usr/share/zsh/site-functions/_rubicon
-COPY --from=rust /out/rubicon.1 /usr/share/man/man1/rubicon.1
+COPY --from=applet /out/rubicon-applet /usr/bin/rubicon-applet
+COPY --from=cli /out/rubicon /usr/bin/rubicon
+COPY --from=cli /out/rubicon.bash /usr/share/bash-completion/completions/rubicon
+COPY --from=cli /out/_rubicon /usr/share/zsh/site-functions/_rubicon
+COPY --from=cli /out/rubicon.1 /usr/share/man/man1/rubicon.1
 COPY --chmod=0644 rubicon-applet/resources/io.github.jrgruhnert.RubiconApplet.desktop /usr/share/applications/
 
 # LINTING (Verification)
 RUN bootc container lint
 
-### STAGE 5
+### STAGE 7
 FROM os AS live
 
 ARG INSTALLER_REMOTE=oci+https://raw.githubusercontent.com/tuna-os/docs/main/static/flatpak

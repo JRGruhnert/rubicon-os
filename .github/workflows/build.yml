@@ -69,12 +69,33 @@ jobs:
           echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
           echo "IMAGE_NAME=${IMAGE_NAME,,}" >> ${GITHUB_ENV}
 
+      - name: Login to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # ~/.docker/config.json on purpose: cosign resolves credentials only there (or
+          # $DOCKER_CONFIG), while podman reads any auth file handed to it as
+          # REGISTRY_AUTH_FILE. One login, both tools, and no docker/login-action.
+          mkdir -p "${HOME}/.docker"
+          podman login ghcr.io \
+            --authfile "${HOME}/.docker/config.json" \
+            --username "${{ github.actor }}" \
+            --password-stdin <<< "${GH_TOKEN}"
+
       # This actually builds the container image
       - name: Build Image
         id: build-image
         env:
           PODMAN_PULL: newer
         run: |
+          set -euo pipefail
+          # separate package: a cache manifest is not a runnable image. Pull requests get a
+          # read-only token, so they skip the cache instead of failing to write it.
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            export PODMAN_CACHE_REF="${IMAGE_REGISTRY}/${IMAGE_NAME}-cache:buildcache"
+          fi
           just build \
             ${IMAGE_NAME} \
             ${DEFAULT_TAG}
@@ -108,19 +129,6 @@ jobs:
             "${DEFAULT_TAG}" \
             "${ALIAS_TAGS}"
 
-      - name: Login to GitHub Container Registry
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          # podman's own auth file (explicit: without --authfile podman may pick
-          # $XDG_RUNTIME_DIR when it is set); the push below hands it to root
-          podman login ghcr.io \
-            --authfile "${HOME}/.config/containers/auth.json" \
-            --username "${{ github.actor }}" \
-            --password-stdin <<< "${GH_TOKEN}"
-
       - name: Push To GHCR
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         id: push-image
@@ -128,7 +136,7 @@ jobs:
           ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
         run: |
           set -euox pipefail
-          auth="${HOME}/.config/containers/auth.json"
+          auth="${HOME}/.docker/config.json"
           for tag in ${ALIAS_TAGS}; do
             sudo env REGISTRY_AUTH_FILE="${auth}" podman push \
               --digestfile=/tmp/digestfile ${IMAGE_NAME}:${tag} ${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}
