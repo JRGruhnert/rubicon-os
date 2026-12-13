@@ -91,10 +91,10 @@ jobs:
           PODMAN_PULL: newer
         run: |
           set -euo pipefail
-          # separate package: a cache manifest is not a runnable image. Pull requests get a
-          # read-only token, so they skip the cache instead of failing to write it.
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
-            export PODMAN_CACHE_REF="${IMAGE_REGISTRY}/${IMAGE_NAME}-cache:buildcache"
+            sudo mkdir -p /root/.docker
+            sudo install -m600 "${HOME}/.docker/config.json" /root/.docker/config.json
+            export PODMAN_CACHE_REF="${IMAGE_REGISTRY}/${IMAGE_NAME}-cache"
           fi
           just build \
             ${IMAGE_NAME} \

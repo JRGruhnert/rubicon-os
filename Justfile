@@ -54,11 +54,7 @@ build $target_image=image_name $tag=default_tag:
 
     CACHE=()
     if [[ -n "${PODMAN_CACHE_REF:-}" ]]; then
-        CACHE=(
-            --layers
-            --cache-from "type=registry,ref=${PODMAN_CACHE_REF}"
-            --cache-to "type=registry,ref=${PODMAN_CACHE_REF},image-manifest=true,mode=max"
-        )
+        CACHE=(--layers --cache-from "${PODMAN_CACHE_REF}" --cache-to "${PODMAN_CACHE_REF}")
     fi
 
     # This actually builds the payload image (the OS that gets installed)
@@ -76,7 +72,7 @@ build-live $target_image=("localhost/" + live_image_name) $tag=default_tag:
 
     # read the payload's layers back, never write them: one cache owner
     CACHE=()
-    [[ -n "${PODMAN_CACHE_REF:-}" ]] && CACHE=(--layers --cache-from "type=registry,ref=${PODMAN_CACHE_REF}")
+    [[ -n "${PODMAN_CACHE_REF:-}" ]] && CACHE=(--layers --cache-from "${PODMAN_CACHE_REF}")
 
     sudo podman build "${CACHE[@]}" --pull="${PODMAN_PULL:-missing}" --target live \
         --build-arg "RUBICON_BUILD=${RUBICON_BUILD}" \
