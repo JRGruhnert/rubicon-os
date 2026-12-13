@@ -7,7 +7,12 @@ on:
     branches:
       - main
     paths:
-      - "./.github/workflows/build-disk.yml"
+      - ".github/workflows/build-disk.yml"
+      - "Containerfile.live"
+      - "live_files/**"
+      - "build_files/build-live.sh"
+      - "build_files/install-live-installer.sh"
+      - "build_files/regenerate-initramfs.sh"
 
 env:
   IMAGE_NAME: ${{ github.event.repository.name }} # output of build.yml, keep in sync

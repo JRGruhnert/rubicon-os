@@ -163,6 +163,12 @@ cli:
 build-iso $payload=payload_image $tag=default_tag:
     #!/usr/bin/env bash
     set -eoux pipefail
+    { set +x; } 2>/dev/null
+    sudo -v
+    ( while sudo -n true 2>/dev/null; do sleep 60; done ) &
+    keepalive=$!
+    trap 'kill "${keepalive}" 2>/dev/null || true' EXIT
+    set -x
 
     live_ref="localhost/{{ live_image_name }}:${tag}"
 

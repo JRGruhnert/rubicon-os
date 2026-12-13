@@ -4,13 +4,35 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+      - ".gitignore"
+      - "cosign.pub"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/dependabot.yml"
+      - ".github/workflows/build-disk.yml"
+      - "Containerfile.live"
+      - "live_files/**"
+      - "build_files/build-live.sh"
+      - "build_files/install-live-installer.sh"
   schedule:
     - cron: "05 10 * * *" # 10:05am UTC everyday
   push:
     branches:
       - main
     paths-ignore:
-      - "**/README.md"
+      - "**/*.md"
+      - "LICENSE"
+      - ".gitignore"
+      - "cosign.pub"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/dependabot.yml"
+      - ".github/workflows/build-disk.yml"
+      - "Containerfile.live"
+      - "live_files/**"
+      - "build_files/build-live.sh"
+      - "build_files/install-live-installer.sh"
   workflow_dispatch:
 
 env:
