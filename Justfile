@@ -253,6 +253,35 @@ run-vm-iso $target_image=("localhost/" + image_name) $live_image=("localhost/" +
         --volume "${PWD}/${image_file}:/boot.iso" \
         docker.io/qemux/qemu
 
+# Generate the cosign key pair CI signs with (writes cosign.key + cosign.pub)
+[group('Signing')]
+cosign-key:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    # keep in sync with cosign-release in .github/workflows/build.yml
+    COSIGN_VERSION="v3.1.5"
+
+    if [[ -e cosign.key ]]; then
+        echo "cosign.key already exists - move it aside first; it is the key CI already signs with" >&2
+        exit 1
+    fi
+
+    cosign=$(command -v cosign || true)
+    if [[ -z "${cosign}" ]]; then
+        cosign="output/bin/cosign"
+        mkdir -p output/bin
+        curl -fsSLo "${cosign}" "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64"
+        chmod +x "${cosign}"
+    fi
+
+    # no passphrase: `cosign sign --key env://…` cannot prompt inside CI
+    COSIGN_PASSWORD='' "${cosign}" generate-key-pair
+
+    echo
+    echo "next: add the contents of cosign.key as the SIGNING_SECRET Actions secret"
+    echo "      (Settings -> Secrets and variables -> Actions), then commit cosign.pub"
+
 # Bootstrap dotfiles with chezmoi. The image ships the tool and a default source;
 # the content is always someone's repo, never baked into the OS.
 [group('Utility')]

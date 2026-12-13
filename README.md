@@ -19,7 +19,7 @@ A personal [bootc](https://bootc.dev) image layered on Fedora COSMIC Atomic, alo
 ## Features
 
 - **Automatic sync** — Syncing with connected accounts by simply dropping files into the `~/Sync` folder. Uses [Syncthing](https://github.com/syncthing/syncthing) under the hood which runs as system service.
-- **AI harness** — Runs the open-source [DeepSeek Harness](https://github.com/syncthing/syncthing) as always available system service.
+- **AI harness** — Runs the open-source [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) as always available system service.
 - **Rubicon CLI** — one OS command for status and settings: `rubicon status`, `rubicon sync on|off`, `rubicon agent on|off`, `rubicon doctor`, `rubicon paths`
 - **Dotfiles** — chezmoi wired in, with a starter source applied automatically at first login and `rubicon dotfiles --set <git-url>` to point the machine at a specific dotfile repo.
 - **Customized branding and theming** — own name, icons, boot splash, wallpaper and dark theme.
@@ -34,10 +34,10 @@ sudo bootc switch ghcr.io/jrgruhnert/rubicon-os:latest
 sudo bootc upgrade                # everything after that
 ```
 
-> [!INFO]
+> [!NOTE]
 > Both services start at boot without a login and are toggled from the COSMIC panel applet (or
 > `rubicon sync on|off` / `rubicon agent on|off`). Their ports are loopback-only and shared
-> between local accounts, which is fine on a single-account machine. ; Syncthing's GUI has no
+> between local accounts, which is fine on a single-account machine. Syncthing's GUI has no
 > password by default, so set one under _Actions → Settings → GUI_. For dotfiles, `chezmoi update` pulls and applies after the first login.
 
 ## Build
@@ -49,6 +49,14 @@ just build-live     # live image → rubicon-os-live:latest     (payload + insta
 sudo just build-iso # → output/…generic-iso-x86_64.iso
 just run-vm-iso     # boot the newest ISO: http://localhost:8006
 ```
+
+For people that want to use this repo to setup their own OS. Signing the published image is a one-time setup:
+
+```bash
+just cosign-key     # writes cosign.key (gitignored) + cosign.pub; fetches cosign if it is missing
+```
+
+Paste the contents of `cosign.key` into the Actions secret (_Settings → Secrets and variables → Actions_) as `SIGNING_SECRET`, commit `cosign.pub`and then push to remote. CI signs every published image. It can be verfied with: `cosign verify --key cosign.pub ghcr.io/jrgruhnert/rubicon-os:latest` (alternative with your own image path).
 
 ## License
 
