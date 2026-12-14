@@ -1,15 +1,12 @@
 #!/bin/sh
-# Live-media only. Static live config (greeter autologin, installer recipe) ships as
-# files in live_files/; only these things need doing at boot.
 set -eu
 
 id liveuser >/dev/null 2>&1 || useradd -m -G wheel liveuser
+printf 'liveuser:liveuser\n' | chpasswd
+printf '%%wheel ALL=(ALL) NOPASSWD: ALL\n' >/etc/sudoers.d/90-live
+chmod 0440 /etc/sudoers.d/90-live
 ln -sf /dev/null /etc/systemd/system/bootloader-update.service
 
-# The payload's per-user quadlets apply to every account, liveuser included. On live
-# media they would pull two container images into the RAM-backed overlay (during an
-# install, of all times) and seed a throwaway Syncthing identity. These drop-ins are
-# live-only because the installed system gets /etc from the payload, not from here.
 for unit in rubicon-sync rubicon-harness; do
     install -d "/etc/systemd/user/${unit}.service.d"
     printf '[Unit]\nConditionPathExists=!/run/initramfs/live\n' \

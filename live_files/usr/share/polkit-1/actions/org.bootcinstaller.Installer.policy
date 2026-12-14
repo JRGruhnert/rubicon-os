@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Rubicon</vendor>
+  <vendor>${NAME}</vendor>
   <action id="org.bootcos.Installer.install">
     <description>Install the operating system</description>
     <message>Authentication is required to install the operating system</message>

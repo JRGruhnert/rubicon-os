@@ -15,9 +15,6 @@ on:
       - "build_files/regenerate-initramfs.sh"
 
 env:
-  IMAGE_NAME: ${{ github.event.repository.name }} # output of build.yml, keep in sync
-  IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}" # do not edit
-  DEFAULT_TAG: "latest"
   IB_IMAGE: "ghcr.io/osbuild/image-builder-cli:latest"
 
 concurrency:
@@ -52,7 +49,8 @@ jobs:
       - name: Build live image
         run: |
           set -eux
-          IMAGE="${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}:${DEFAULT_TAG}"
+          . rubicon.env
+          IMAGE=$(./build_files/payload-image.sh)
           sudo podman build --pull=missing \
             --build-arg "PAYLOAD_IMAGE=${IMAGE}" \
             --tag "${IMAGE_NAME}-live:${DEFAULT_TAG}" --file Containerfile.live .
@@ -60,7 +58,8 @@ jobs:
       - name: Build generic-iso
         run: |
           set -eux
-          IMAGE="${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}:${DEFAULT_TAG}"
+          . rubicon.env
+          IMAGE=$(./build_files/payload-image.sh)
           mkdir -p output
           sudo podman run --rm --privileged --pull=newer \
             -v /var/lib/containers/storage:/var/lib/containers/storage \

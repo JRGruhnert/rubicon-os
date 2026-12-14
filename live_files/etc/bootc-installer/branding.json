@@ -1,0 +1,11 @@
+{
+  "name": "${NAME}",
+  "id": "${ID}",
+  "logo": "${DISTRO_LOGO}",
+  "vendor": "${REPO_ORGANIZATION}",
+  "home_url": "${URL}",
+  "docs_url": "${URL}",
+  "support_url": "${URL}/issues",
+  "default_hostname": "${ID}",
+  "default_image": "${PAYLOAD_IMAGE}"
+}

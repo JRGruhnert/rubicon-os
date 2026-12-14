@@ -3,7 +3,7 @@ set dotenv-load
 
 export image_name := env_var("IMAGE_NAME")
 export live_image_name := env_var("IMAGE_NAME") + "-live"
-export payload_image := env_var("PAYLOAD_IMAGE")
+export payload_image := `build_files/payload-image.sh`
 export repo_organization := env_var("REPO_ORGANIZATION")
 export image_desc := env_var("IMAGE_DESC")
 export default_tag := env_var("DEFAULT_TAG")
@@ -277,27 +277,3 @@ dotfiles repo=env_var_or_default("DOTFILES_REPO", ""):
 
     echo "Using ${repo}"
     chezmoi init --apply "${repo}"
-
-# Runs shell check on all Bash scripts
-lint:
-    #!/usr/bin/env bash
-    set -eoux pipefail
-    # Check if shellcheck is installed
-    if ! command -v shellcheck &> /dev/null; then
-        echo "shellcheck could not be found. Please install it."
-        exit 1
-    fi
-    # Run shellcheck on all Bash scripts
-    find . -iname "*.sh" -type f -exec shellcheck "{}" ';'
-
-# Runs shfmt on all Bash scripts
-format:
-    #!/usr/bin/env bash
-    set -eoux pipefail
-    # Check if shfmt is installed
-    if ! command -v shfmt &> /dev/null; then
-        echo "shfmt could not be found. Please install it."
-        exit 1
-    fi
-    # Run shfmt on all Bash scripts
-    find . -iname "*.sh" -type f -exec shfmt --write "{}" ';'

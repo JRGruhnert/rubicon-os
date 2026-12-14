@@ -35,9 +35,6 @@ on:
       - "build_files/install-live-installer.sh"
   workflow_dispatch:
 
-env:
-  IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}" # do not edit
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
@@ -87,9 +84,10 @@ jobs:
 
       - name: Prepare environment
         run: |
-          # Lowercase the image uri https://github.com/macbre/push-to-ghcr/issues/12
-          echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
           echo "IMAGE_NAME=${IMAGE_NAME,,}" >> ${GITHUB_ENV}
+          ref=$(./build_files/payload-image.sh)
+          echo "PAYLOAD_REF=${ref}" >> ${GITHUB_ENV}
+          echo "PAYLOAD_REPO=${ref%:*}" >> ${GITHUB_ENV}
 
       - name: Login to GitHub Container Registry
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -97,11 +95,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # ~/.docker/config.json on purpose: cosign resolves credentials only there (or
-          # $DOCKER_CONFIG), while podman reads any auth file handed to it as
-          # REGISTRY_AUTH_FILE. One login, both tools, and no docker/login-action.
           mkdir -p "${HOME}/.docker"
-          podman login ghcr.io \
+          podman login "${PAYLOAD_REPO%%/*}" \
             --authfile "${HOME}/.docker/config.json" \
             --username "${{ github.actor }}" \
             --password-stdin <<< "${GH_TOKEN}"
@@ -116,7 +111,7 @@ jobs:
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
             sudo mkdir -p /root/.docker
             sudo install -m600 "${HOME}/.docker/config.json" /root/.docker/config.json
-            export PODMAN_CACHE_REF="${IMAGE_REGISTRY}/${IMAGE_NAME}-cache"
+            export PODMAN_CACHE_REF="${PAYLOAD_REPO}-cache"
           fi
           just build \
             ${IMAGE_NAME} \
@@ -161,7 +156,7 @@ jobs:
           auth="${HOME}/.docker/config.json"
           for tag in ${ALIAS_TAGS}; do
             sudo env REGISTRY_AUTH_FILE="${auth}" podman push \
-              --digestfile=/tmp/digestfile ${IMAGE_NAME}:${tag} ${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}
+              --digestfile=/tmp/digestfile ${IMAGE_NAME}:${tag} ${PAYLOAD_REPO}:${tag}
           done
 
           sudo chmod 0644 /tmp/digestfile
@@ -183,7 +178,4 @@ jobs:
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           DIGEST: ${{ steps.push-image.outputs.digest }}
         run: |
-          # https://github.com/containers/container-libs/issues/388
-          # https://github.com/coreos/rpm-ostree/issues/5509
-          # use old bundle format, so we can use newer cosign 3.X.X instead of 2.X.X
-          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY ${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}
+          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY ${PAYLOAD_REPO}@${DIGEST}

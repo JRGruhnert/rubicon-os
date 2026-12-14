@@ -1,5 +1,5 @@
 [Unit]
-Description=Rubicon live-media setup
+Description=${NAME} live-media setup
 ConditionPathExists=/run/initramfs/live
 Before=cosmic-greeter.service display-manager.service
 After=local-fs.target

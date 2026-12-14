@@ -5,6 +5,9 @@ set -ouex pipefail
 # live-only content: installer config, live-session units, ISO contract files
 cp -avf "/ctx/live_files"/. /
 
+# brand
+/ctx/render-live-config.sh
+
 dnf5 install -y dracut-live dracut-network \
     squashfs-tools xorriso isomd5sum \
     grub2-common grub2-tools grub2-efi-x64-cdboot grub2-pc-modules

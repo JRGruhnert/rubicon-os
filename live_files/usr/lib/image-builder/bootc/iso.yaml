@@ -1,11 +1,9 @@
-# ISO volume ID. osbuild validates it against ^[A-Za-z0-9_.-]{1,32}$ (a
-# CDLABEL), so no spaces - it also becomes the live boot's root=live:CDLABEL=.
-label: "RUBICON"
+label: "${LIVE_LABEL}"
 kernel_args:
   - console=tty0
 grub2:
   timeout: 5
   entries:
-    - name: "Rubicon (live)"
+    - name: "${NAME} (live)"
       linux: ${kernelpath} ${root}
       initrd: ${initrdpath}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=${INSTALLER_NAME}
+GenericName=Install the operating system
+Comment=${INSTALLER_SUMMARY}
+Icon=rubicon-logo
+Exec=flatpak run ${INSTALLER_APP}
+Terminal=false
+Categories=System;

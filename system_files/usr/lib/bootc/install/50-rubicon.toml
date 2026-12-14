@@ -1,2 +1,2 @@
 [install.filesystem.root]
-type = "btrfs"
+type = "ext4"
