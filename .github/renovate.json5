@@ -1,0 +1,29 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  enabledManagers: ["custom.regex"],
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^rubicon\\.env$/"],
+      matchStrings: [
+        "INSTALLER_REF=(?<currentValue>v\\d{4}\\.\\d{2}\\.\\d{2}-[0-9a-f]+)",
+      ],
+      depNameTemplate: "tuna-os/installer",
+      datasourceTemplate: "github-tags",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^rubicon\\.env$/"],
+      matchStrings: ["FISHERMAN_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      depNameTemplate: "tuna-os/fisherman",
+      datasourceTemplate: "github-releases",
+    },
+  ],
+  // One grouped PR, and the pull request triggers the normal validation build.
+  packageRules: [
+    {
+      matchManagers: ["custom.regex"],
+      groupName: "installer pins",
+    },
+  ],
+}

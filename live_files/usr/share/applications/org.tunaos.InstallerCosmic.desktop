@@ -1,9 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=${INSTALLER_NAME}
-GenericName=Install the operating system
-Comment=${INSTALLER_SUMMARY}
+Comment=Install ${NAME} to disk
 Icon=rubicon-logo
-Exec=flatpak run ${INSTALLER_APP}
+Exec=/usr/bin/rubicon-installer
 Terminal=false
 Categories=System;

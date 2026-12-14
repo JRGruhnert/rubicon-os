@@ -1,7 +1,7 @@
 ### STAGE 1
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
-COPY build_files /
+COPY build_files /build_files
 COPY rubicon.env /rubicon.env
 COPY system_files /system_files
 
@@ -12,7 +12,7 @@ FROM quay.io/fedora/fedora:45 AS prebuild
 RUN --mount=type=cache,dst=/var/cache \
     dnf5 install -y ImageMagick librsvg2 python3-pillow dejavu-sans-fonts fontconfig
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    OUT=/out bash /ctx/prebuild/generate.sh
+    OUT=/out bash /ctx/build_files/prebuild/generate.sh
 
 ### STAGE 3
 # Rust toolchain, shared by the two binary stages below
@@ -64,7 +64,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
-    /ctx/build.sh
+    /ctx/build_files/build.sh
 
 # BRANDING
 COPY --from=prebuild /out/ /
@@ -73,7 +73,7 @@ ARG RUBICON_BUILD=
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     --mount=type=tmpfs,dst=/var/tmp \
-    bash /ctx/branding.sh
+    bash /ctx/build_files/branding.sh
 
 # APPLET + CLI
 COPY --from=applet /out/rubicon-applet /usr/bin/rubicon-applet

@@ -253,27 +253,3 @@ cosign-key:
     echo
     echo "next: add the contents of cosign.key as the SIGNING_SECRET Actions secret"
     echo "      (Settings -> Secrets and variables -> Actions), then commit cosign.pub"
-
-# Bootstrap dotfiles with chezmoi. The image ships the tool and a default source;
-# the content is always someone's repo, never baked into the OS.
-[group('Utility')]
-dotfiles repo=env_var_or_default("DOTFILES_REPO", ""):
-    #!/usr/bin/env bash
-    set -euo pipefail
-
-    # precedence: argument > DOTFILES_REPO > per-user file > image default
-    if [[ -z "{{ repo }}" ]]; then
-        for candidate in "${XDG_CONFIG_HOME:-$HOME/.config}/rubicon/dotfiles" /usr/share/rubicon/dotfiles.default; do
-            [[ -r "${candidate}" ]] || continue
-            repo="$(grep -vE '^\s*(#|$)' "${candidate}" | head -1)"
-            [[ -n "${repo}" ]] && break
-        done
-    fi
-
-    if [[ -z "{{ repo }}" ]]; then
-        echo "no dotfiles repo configured - pass one, or write it to ~/.config/rubicon/dotfiles" >&2
-        exit 1
-    fi
-
-    echo "Using ${repo}"
-    chezmoi init --apply "${repo}"

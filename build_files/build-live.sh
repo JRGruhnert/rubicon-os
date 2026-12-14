@@ -6,7 +6,7 @@ set -ouex pipefail
 cp -avf "/ctx/live_files"/. /
 
 # brand
-/ctx/render-live-config.sh
+/ctx/build_files/render-live-config.sh
 
 dnf5 install -y dracut-live dracut-network \
     squashfs-tools xorriso isomd5sum \

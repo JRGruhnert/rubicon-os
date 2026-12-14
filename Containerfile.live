@@ -1,28 +1,65 @@
 ARG PAYLOAD_IMAGE
 
 FROM scratch AS ctx
-COPY build_files /
+COPY build_files /build_files
 COPY live_files /live_files
 COPY rubicon.env /rubicon.env
 
+### STAGE 1
+FROM quay.io/fedora/fedora:45 AS installer
+RUN --mount=type=cache,dst=/var/cache \
+    dnf5 install -y cargo rust gcc gcc-c++ pkg-config cmake clang \
+        wayland-devel libxkbcommon-devel mesa-libEGL-devel mesa-libGL-devel \
+        vulkan-loader-devel fontconfig-devel freetype-devel expat-devel \
+        libX11-devel libXcursor-devel libXrandr-devel libXi-devel libinput-devel \
+        openssl-devel dbus-devel systemd-devel git tar gzip
+
+# Frontend: pinned ref, built the same way as the payload's own libcosmic crates.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/cargo-home,id=rust-cargo \
+    --mount=type=cache,dst=/src/target,id=installer-target \
+    set -eux; \
+    . /ctx/rubicon.env; \
+    git clone --depth 1 --branch "${INSTALLER_REF}" "${INSTALLER_REPO}" /src; \
+    cd /src/frontends/cosmic; \
+    CARGO_HOME=/cargo-home cargo build --release --locked; \
+    install -Dm755 target/release/tuna-installer-cosmic /out/rubicon-installer
+
+# Backend: release tarball, checksum-verified, no Go toolchain needed.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    set -eux; \
+    . /ctx/rubicon.env; \
+    case "$(uname -m)" in \
+        x86_64) arch=amd64 ;; \
+        aarch64) arch=arm64 ;; \
+        *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    base="https://github.com/tuna-os/fisherman/releases/download/${FISHERMAN_VERSION}"; \
+    curl -fsSLo /tmp/fisherman.tar.gz "${base}/fisherman_${FISHERMAN_VERSION#v}_linux_${arch}.tar.gz"; \
+    curl -fsSLo /tmp/checksums.txt "${base}/checksums.txt"; \
+    cd /tmp && sha256sum --ignore-missing --check checksums.txt; \
+    tar xzf fisherman.tar.gz; \
+    install -Dm755 fisherman /out/fisherman; \
+    install -Dm644 data/images.json /out/fisherman-data/images.json
+
+### STAGE 2
 FROM ${PAYLOAD_IMAGE} AS live
 
-# Installer app
-
-# live boot + installer toolchain
+# live boot + live-session config
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
-    /ctx/build-live.sh
+    /ctx/build_files/build-live.sh
 
-# The COSMIC frontend
-RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    --mount=type=tmpfs,dst=/tmp \
-    /ctx/install-live-installer.sh
+# Installer frontend + backend
+COPY --from=installer /out/rubicon-installer /usr/bin/rubicon-installer
+COPY --from=installer /out/fisherman /usr/local/bin/fisherman
+COPY --from=installer /out/fisherman-data/images.json /usr/share/fisherman/data/images.json
 
-# the live initramfs must carry dmsquash-live, which only this stage installs
+# the live initramfs
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    /ctx/regenerate-initramfs.sh
+    /ctx/build_files/regenerate-initramfs.sh
 
 RUN bootc container lint

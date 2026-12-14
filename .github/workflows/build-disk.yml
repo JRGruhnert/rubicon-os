@@ -9,9 +9,11 @@ on:
     paths:
       - ".github/workflows/build-disk.yml"
       - "Containerfile.live"
+      - "rubicon.env"
       - "live_files/**"
       - "build_files/build-live.sh"
-      - "build_files/install-live-installer.sh"
+      - "build_files/payload-image.sh"
+      - "build_files/render-live-config.sh"
       - "build_files/regenerate-initramfs.sh"
 
 env:

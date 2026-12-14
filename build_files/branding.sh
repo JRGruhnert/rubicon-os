@@ -39,5 +39,5 @@ WM=/usr/share/rubicon/branding/watermark.png
 if [ -s "$WM" ]; then
     install -Dm644 "$WM" /usr/share/plymouth/themes/spinner/watermark.png
     printf '[Daemon]\nTheme=spinner\n' >/etc/plymouth/plymouthd.conf
-    /ctx/regenerate-initramfs.sh
+    /ctx/build_files/regenerate-initramfs.sh
 fi
