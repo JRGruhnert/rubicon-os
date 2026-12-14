@@ -17,13 +17,19 @@ RUN --mount=type=cache,dst=/var/cache \
 # Frontend: pinned ref, built the same way as the payload's own libcosmic crates.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/cargo-home,id=rust-cargo \
-    --mount=type=cache,dst=/src/target,id=installer-target \
+    --mount=type=cache,dst=/build-target,id=installer-target \
+    --mount=type=cache,dst=/src,id=installer-src \
     set -eux; \
     . /ctx/rubicon.env; \
-    git clone --depth 1 --branch "${INSTALLER_REF}" "${INSTALLER_REPO}" /src; \
+    if [ -d /src/.git ]; then \
+        git -C /src fetch --depth 1 origin "${INSTALLER_REF}"; \
+        git -C /src checkout -q FETCH_HEAD; \
+    else \
+        git clone --depth 1 --branch "${INSTALLER_REF}" "${INSTALLER_REPO}" /src; \
+    fi; \
     cd /src/frontends/cosmic; \
-    CARGO_HOME=/cargo-home cargo build --release --locked; \
-    install -Dm755 target/release/tuna-installer-cosmic /out/rubicon-installer
+    CARGO_HOME=/cargo-home CARGO_TARGET_DIR=/build-target cargo build --release --locked; \
+    install -Dm755 /build-target/release/tuna-installer-cosmic /out/rubicon-installer
 
 # Backend: release tarball, checksum-verified, no Go toolchain needed.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
@@ -35,11 +41,12 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
         aarch64) arch=arm64 ;; \
         *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
     esac; \
+    asset="fisherman_${FISHERMAN_VERSION#v}_linux_${arch}.tar.gz"; \
     base="https://github.com/tuna-os/fisherman/releases/download/${FISHERMAN_VERSION}"; \
-    curl -fsSLo /tmp/fisherman.tar.gz "${base}/fisherman_${FISHERMAN_VERSION#v}_linux_${arch}.tar.gz"; \
+    curl -fsSLo "/tmp/${asset}" "${base}/${asset}"; \
     curl -fsSLo /tmp/checksums.txt "${base}/checksums.txt"; \
     cd /tmp && sha256sum --ignore-missing --check checksums.txt; \
-    tar xzf fisherman.tar.gz; \
+    tar xzf "${asset}"; \
     install -Dm755 fisherman /out/fisherman; \
     install -Dm644 data/images.json /out/fisherman-data/images.json
 

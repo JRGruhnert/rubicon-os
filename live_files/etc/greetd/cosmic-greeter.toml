@@ -9,5 +9,5 @@ command = "cosmic-greeter-start"
 user = "cosmic-greeter"
 
 [initial_session]
-command = "XDG_SESSION_DESKTOP=COSMIC XDG_CURRENT_DESKTOP=COSMIC cosmic-session"
+command = "/usr/bin/env XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=COSMIC XDG_SESSION_DESKTOP=COSMIC cosmic-session"
 user = "liveuser"
