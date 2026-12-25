@@ -14,7 +14,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
 </p>
 
-A personal [bootc](https://bootc.dev) image layered on Fedora COSMIC Atomic, along with a few personalized and default features, packages and Flatpaks.
+> [!WARNING]
+> This is a personalized [bootc](https://bootc.dev) image layered on Fedora COSMIC Atomic. This project adds default features, packages and Flatpaks and is not meant to be used by others. The goal is to learn bootc and to provide a personalized dev environment.
 
 ## Features
 
