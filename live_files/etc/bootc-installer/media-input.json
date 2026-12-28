@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "image": "${PAYLOAD_IMAGE}",
+  "containersStoragePath": "/var/lib/containers/storage",
+  "targetImgref": "${PAYLOAD_IMAGE}"
+}

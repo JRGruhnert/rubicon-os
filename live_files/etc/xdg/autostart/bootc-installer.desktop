@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=${INSTALLER_NAME}
-Comment=Install this system to disk
-Exec=/usr/libexec/rubicon/live-installer
-Terminal=false

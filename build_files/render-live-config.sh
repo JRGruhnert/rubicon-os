@@ -27,7 +27,7 @@ for f in \
     /etc/bootc-installer/branding.json \
     /etc/bootc-installer/recipe.json \
     /etc/bootc-installer/images.json \
-    /etc/xdg/autostart/bootc-installer.desktop \
+    /etc/bootc-installer/media-input.json \
     /usr/lib/image-builder/bootc/iso.yaml \
     /usr/lib/systemd/system/rubicon-live-setup.service \
     /usr/libexec/rubicon/live-installer \

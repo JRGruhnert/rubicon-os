@@ -25,7 +25,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
         git -C /src fetch --depth 1 origin "${INSTALLER_REF}"; \
         git -C /src checkout -q FETCH_HEAD; \
     else \
-        git clone --depth 1 --branch "${INSTALLER_REF}" "${INSTALLER_REPO}" /src; \
+        git -c advice.detachedHead=false clone --depth 1 --branch "${INSTALLER_REF}" "${INSTALLER_REPO}" /src; \
     fi; \
     cd /src/frontends/cosmic; \
     CARGO_HOME=/cargo-home CARGO_TARGET_DIR=/build-target cargo build --release --locked; \

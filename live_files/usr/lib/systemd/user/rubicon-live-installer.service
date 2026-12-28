@@ -1,0 +1,10 @@
+[Unit]
+Description=Rubicon live installer
+After=cosmic-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/rubicon/live-installer
+
+[Install]
+WantedBy=cosmic-session.target

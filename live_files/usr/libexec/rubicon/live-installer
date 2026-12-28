@@ -1,4 +1,12 @@
 #!/bin/sh
 # Only start the installer from live media.
 [ -e /run/initramfs/live ] || exit 0
-exec env TUNA_INSTALLER_BACKEND=legacy /usr/bin/rubicon-installer
+
+# cosmic-comp names its wayland socket wayland-0, wayland-1, ...; the session
+# already made it, so hand it to the GUI.
+for sock in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/wayland-*; do
+    [ -S "$sock" ] && export WAYLAND_DISPLAY=${sock##*/}
+done
+
+export TUNA_INSTALLER_BACKEND=legacy
+exec /usr/bin/rubicon-installer
