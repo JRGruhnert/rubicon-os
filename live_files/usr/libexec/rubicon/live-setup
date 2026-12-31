@@ -12,3 +12,30 @@ for unit in rubicon-sync rubicon-harness; do
     printf '[Unit]\nConditionPathExists=!/run/initramfs/live\n' \
         > "/etc/systemd/user/${unit}.service.d/10-live-off.conf"
 done
+mount --bind /var/lib/containers/storage /var/lib/containers/storage
+mount -o remount,bind,ro /var/lib/containers/storage
+mount --bind /var/lib/containers/storage /usr/lib/containers/storage
+
+# The media input names the image on this medium
+media_input=/etc/bootc-installer/media-input.json
+image=$(jq -r .image "${media_input}")
+digest=$(skopeo inspect "containers-storage:${image}" | jq -r .Digest)
+case "${digest}" in
+    sha256:*) ;;
+    *)
+        echo "live-setup: ${image} is not in the embedded store" >&2
+        exit 1
+        ;;
+esac
+case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    aarch64) arch=arm64 ;;
+    *)
+        echo "live-setup: unsupported architecture $(uname -m)" >&2
+        exit 1
+        ;;
+esac
+jq --arg digest "${digest}" --arg platform "linux/${arch}" \
+    '. + {platformManifestDigest: $digest, platform: $platform}' \
+    "${media_input}" >"${media_input}.new"
+mv "${media_input}.new" "${media_input}"

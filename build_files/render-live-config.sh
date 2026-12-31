@@ -20,6 +20,7 @@ render() {
         -e "s|\${INSTALLER_NAME}|${INSTALLER_NAME}|g" \
         -e "s|\${REPO_ORGANIZATION}|${REPO_ORGANIZATION}|g" \
         "$file" >"${file}.rendered"
+    chmod --reference="$file" "${file}.rendered"
     mv "${file}.rendered" "$file"
 }
 
@@ -30,7 +31,6 @@ for f in \
     /etc/bootc-installer/media-input.json \
     /usr/lib/image-builder/bootc/iso.yaml \
     /usr/lib/systemd/system/rubicon-live-setup.service \
-    /usr/libexec/rubicon/live-installer \
     /usr/share/applications/org.tunaos.InstallerCosmic.desktop \
     ; do
     [[ -f "$f" ]] && render "$f"
