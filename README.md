@@ -4,8 +4,7 @@
 
 <h1 align="center">Rubicon OS</h1>
 
-<p align="center">A personalized [bootc](https://bootc.dev) image layered on Fedora COSMIC Atomic.
-</p>
+<p align="center">A personalized <a href="https://bootc.dev">bootc</a> image layered on Fedora COSMIC Atomic.</p>
 
 <p align="center">
   <a href="https://github.com/JRGruhnert/rubicon-os/actions/workflows/build.yml"><img src="https://github.com/JRGruhnert/rubicon-os/actions/workflows/build.yml/badge.svg?branch=main" alt="Build"></a>
